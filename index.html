@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s1qLH9Gl/j6FOn3EAGKUKB3SQw7jEI/TDVQXq3yaXVY=' 'sha256-FwxnifQyF8lrMXD0tC+v4TXef3zUhJekIY+XV+4dSfo=' 'sha256-eQZtEo8DYZgNcM28V4zk/uWFodSWWCZwswaXKXPZgUM=' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>조립 공정도 작성 투자비 산출</title>
+<html lang="ko"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s1qLH9Gl/j6FOn3EAGKUKB3SQw7jEI/TDVQXq3yaXVY=' 'sha256-FwxnifQyF8lrMXD0tC+v4TXef3zUhJekIY+XV+4dSfo=' 'sha256-8goFyD5YMEpXRz7RkgjXMFdoiErPtMe6wTXy9hVxkV4=' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>조립 공정도 작성 투자비 산출</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef5f8;color:#233e4b;font:14px 'Malgun Gothic',sans-serif}header,main{padding:18px 26px}header{background:#dff1fa}h1,h2,p{margin:0 0 12px}button,input,select{font:inherit;padding:7px;border:1px solid #aac3cf;border-radius:5px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.work{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,3fr);gap:16px}.panel,.card{background:white;border:1px solid #c4dce5;border-radius:8px;padding:12px}.parts{max-height:435px;overflow:auto}.part{width:100%;text-align:left;margin:2px 0}.selected{background:#fff0ce}.done{background:#e9f6ed}.view{min-width:0}canvas{width:100%;height:auto;display:block;touch-action:none}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{break-inside:avoid;min-width:0}.card h3{margin:0;background:#e6f4ed;padding:8px}.card img{width:100%;display:block}.card label{display:block;margin:5px 0}.card input,.card select{width:100%}small{display:block;overflow-wrap:anywhere}#status{min-height:20px}#flow{margin-top:20px}.printval{display:none}@media(max-width:950px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){.work,.cards{grid-template-columns:1fr}}@media print{@page{size:A3 landscape;margin:10mm}body{background:white}header,main{padding:0}header p,.bar,.work,#status,.card label,.card button{display:none}.printval{display:block}.cards{grid-template-columns:repeat(4,1fr)}}
 #flowOrderDialog{width:min(640px,calc(100% - 24px));border:1px solid #aac3cf;border-radius:8px;padding:16px;color:inherit}#flowOrderDialog::backdrop{background:#233e4b55}.flow-order-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.flow-order-header h2{margin:0}.flow-merge{align-items:center;margin-bottom:8px}#mergeFlowProcesses{background:#dff1fa}#flowOrderList{list-style:none;max-height:min(60vh,510px);overflow-y:auto;padding:0;margin:0}.flow-order-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px;border-top:1px solid #dceaf0;overflow-wrap:anywhere}.flow-order-row label{cursor:pointer}.flow-order-row input{margin:0 8px 0 0;vertical-align:middle}.flow-order-row small{padding-left:21px;color:#315d72}@media print{#flowOrderDialog{display:none}}
@@ -93,25 +93,25 @@ async function webBook({model,steps}){
  const part=name.match(/(?:^|[^a-z0-9])([a-z0-9]{5}-[a-z0-9]{5})(?=[^a-z0-9]|$)/i)?.[1];
  const sheet=book.addWorksheet((part?.toUpperCase()||name.replace(/[\\/:?*\[\]'\x00-\x1f]/g,'_').trim().slice(0,31)||'요구투자비').replace(/^history$/i,'History_'),{views:[{state:'frozen',ySplit:5}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
  const end=5+steps.length,total=end+1,r=total+5,cell=k=>sheet.getCell(k);
- sheet.columns=[6,13,38,28,8,15,8,15,8,15,11,9,16].map(width=>({width}));
- for(const range of ['A1:M1','A4:A5','B4:B5','C4:C5','D4:D5','E4:F4','G4:H4','I4:J4','K4:K5','L4:L5','M4:M5','A'+total+':D'+total])sheet.mergeCells(range);
- cell('A1').value=name+' 라인 운영 방안 및 투자비';cell('M3').value='단위: 천원';
- for(const [col,label] of Object.entries({A:'No',B:'공정',C:'공정 내용',D:'공정 약도',E:'전용 설비',G:'범용 설비',I:'합계',K:'설비 Tact',L:'인원',M:'비고'}))cell(col+4).value=label;
+ sheet.columns=[6,13,38,28,8,15,8,15,8,15,11,11,11,9,16].map(width=>({width}));
+ for(const range of ['A1:O1','A4:A5','B4:B5','C4:C5','D4:D5','E4:F4','G4:H4','I4:J4','K4:K5','L4:L5','M4:M5','N4:N5','O4:O5','A'+total+':D'+total])sheet.mergeCells(range);
+ cell('A1').value=name+' 라인 운영 방안 및 투자비';cell('O3').value='단위: 천원';
+ for(const [col,label] of Object.entries({A:'No',B:'공정',C:'공정 내용',D:'공정 약도',E:'전용 설비',G:'범용 설비',I:'합계',K:'설비\nTact',L:'작업자\nTact',M:'생산\nTact',N:'인원',O:'비고'}))cell(col+4).value=label;
  for(const k of 'EGI'){cell(k+5).value='수량';cell(String.fromCharCode(k.charCodeAt(0)+1)+5).value='금액'}
  steps.forEach((a,i)=>{
  const n=i+6,row=sheet.getRow(n);row.height=68;
  const sum=(u,v)=>({formula:'IF(COUNT('+u+n+','+v+n+')=0,"",SUM('+u+n+','+v+n+'))'});
- row.values=[i+1,a.type,a.name,null,a.dedicatedQty,a.dedicatedAmount,a.generalQty,a.generalAmount,sum('E','G'),sum('F','H'),a.time==null||a.time===''?null:Number(a.time)];
+ row.values=[i+1,a.type,a.name,null,a.dedicatedQty,a.dedicatedAmount,a.generalQty,a.generalAmount,sum('E','G'),sum('F','H'),a.time==null||a.time===''?null:Number(a.time),20,{formula:'K'+n+'+L'+n}];
  if(a.image){const scale=Math.min(178/a.width,76/a.height),width=scale*a.width,height=scale*a.height;
  sheet.addImage(book.addImage({base64:a.image,extension:'jpeg'}),{tl:{nativeCol:3,nativeRow:n-1,nativeColOff:Math.round((190-width)*4762.5),nativeRowOff:Math.round((90-height)*4762.5)},br:{nativeCol:3,nativeRow:n-1,nativeColOff:Math.round((190+width)*4762.5),nativeRowOff:Math.round((90+height)*4762.5)},editAs:'oneCell'})}
  });
  cell('A'+total).value='합계 (Total)';sheet.getRow(total).height=35;
- for(const k of 'EFGHIJKL')cell(k+total).value={formula:(k==='K'?'MAX':'SUM')+'('+k+'6:'+k+end+')'};
- for(const [k,last,label,value] of [['D','D','연간 생산 수량',198000],['E','F','UPH',{formula:'IF(K'+total+'>0,3060/K'+total+',"")'}],['G','H','일 생산량',{formula:'IF(E'+r+'="","",E'+r+'*18.5)'}],['I','J','라인 CAPA/년',{formula:'IF(G'+r+'="","",G'+r+'*240)'}]]){
+ for(const k of 'EFGHIJKLMN')cell(k+total).value={formula:('KLM'.includes(k)?'MAX':'SUM')+'('+k+'6:'+k+end+')'};
+ for(const [k,last,label,value] of [['D','D','연간 생산 수량',198000],['E','F','UPH',{formula:'IF(M'+total+'>0,3060/M'+total+',"")'}],['G','H','일 생산량',{formula:'IF(E'+r+'="","",E'+r+'*18.5)'}],['I','J','라인 CAPA/년',{formula:'IF(G'+r+'="","",G'+r+'*20*12)'}]]){
  for(const n of [r-1,r])if(k!==last)sheet.mergeCells(k+n+':'+last+n);
  cell(k+(r-1)).value=label;cell(k+r).value=value;cell(k+r).numFmt='#,##0'}
  for(let n=4;n<=r;n++){if(n>total&&n<r-1)continue;
- for(const k of n>total?'DEFGHIJ':'ABCDEFGHIJKLM'){
+ for(const k of n>total?'DEFGHIJ':'ABCDEFGHIJKLMNO'){
  const c=cell(k+n),h=n<6||n===r-1||n===total;
  c.alignment={horizontal:'center',vertical:'middle',wrapText:true};const edge={style:'thin'};
  c.border={top:edge,bottom:edge,left:edge,right:edge};
