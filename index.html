@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s1qLH9Gl/j6FOn3EAGKUKB3SQw7jEI/TDVQXq3yaXVY=' 'sha256-FwxnifQyF8lrMXD0tC+v4TXef3zUhJekIY+XV+4dSfo=' 'sha256-8goFyD5YMEpXRz7RkgjXMFdoiErPtMe6wTXy9hVxkV4=' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>조립 공정도 작성 투자비 산출</title>
+<html lang="ko"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s1qLH9Gl/j6FOn3EAGKUKB3SQw7jEI/TDVQXq3yaXVY=' 'sha256-FwxnifQyF8lrMXD0tC+v4TXef3zUhJekIY+XV+4dSfo=' 'sha256-wQ+l0XpdiY1wlUxHSfTFWDjy6POa6L+x0McnpB4JOjg=' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>조립 공정도 작성 투자비 산출</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef5f8;color:#233e4b;font:14px 'Malgun Gothic',sans-serif}header,main{padding:18px 26px}header{background:#dff1fa}h1,h2,p{margin:0 0 12px}button,input,select{font:inherit;padding:7px;border:1px solid #aac3cf;border-radius:5px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.work{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,3fr);gap:16px}.panel,.card{background:white;border:1px solid #c4dce5;border-radius:8px;padding:12px}.parts{max-height:435px;overflow:auto}.part{width:100%;text-align:left;margin:2px 0}.selected{background:#fff0ce}.done{background:#e9f6ed}.view{min-width:0}canvas{width:100%;height:auto;display:block;touch-action:none}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{break-inside:avoid;min-width:0}.card h3{margin:0;background:#e6f4ed;padding:8px}.card img{width:100%;display:block}.card label{display:block;margin:5px 0}.card input,.card select{width:100%}small{display:block;overflow-wrap:anywhere}#status{min-height:20px}#flow{margin-top:20px}.printval{display:none}@media(max-width:950px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){.work,.cards{grid-template-columns:1fr}}@media print{@page{size:A3 landscape;margin:10mm}body{background:white}header,main{padding:0}header p,.bar,.work,#status,.card label,.card button{display:none}.printval{display:block}.cards{grid-template-columns:repeat(4,1fr)}}
 #flowOrderDialog{width:min(640px,calc(100% - 24px));border:1px solid #aac3cf;border-radius:8px;padding:16px;color:inherit}#flowOrderDialog::backdrop{background:#233e4b55}.flow-order-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.flow-order-header h2{margin:0}.flow-merge{align-items:center;margin-bottom:8px}#mergeFlowProcesses{background:#dff1fa}#flowOrderList{list-style:none;max-height:min(60vh,510px);overflow-y:auto;padding:0;margin:0}.flow-order-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px;border-top:1px solid #dceaf0;overflow-wrap:anywhere}.flow-order-row label{cursor:pointer}.flow-order-row input{margin:0 8px 0 0;vertical-align:middle}.flow-order-row small{padding-left:21px;color:#315d72}@media print{#flowOrderDialog{display:none}}
@@ -514,7 +514,7 @@ function shots(){
  }
  zoom=prior;
 }
-function investmentRows(){
+function investmentRows(rows=steps){
  const outputCamera=new THREE.OrthographicCamera();
  const image=document.createElement('canvas'),source=renderer.domElement;
  image.width=source.width;image.height=source.height;
@@ -544,7 +544,7 @@ function investmentRows(){
  if(direction.lengthSq()<1e-8)direction.set(0,0,1).addScaledVector(horizontal,-horizontal.z);
  direction.normalize();
  outputCamera.up.crossVectors(direction,horizontal).normalize();
- try{return steps.map(step=>{
+ try{return rows.map(step=>{
   const work=stepSub(step);
   if(!doneByWork.has(work))doneByWork.set(work,[]);
   const ids=doneByWork.get(work);
@@ -1075,7 +1075,125 @@ $('explode').onclick=()=>{exploded=true;resetView();refresh()};$('assembled').on
 $('fit').onclick=()=>{resetView();view()};
 $('previewFit').onclick=()=>{resetPreview();renderPreview();view()};
 $('restorePreviewParts').onclick=()=>{hiddenPreviewParts.clear();refresh()};
-$('print').onclick=()=>window.print();
+async function printManufacturingFlow(){
+ const positions=visibleProcessPositions();
+ if(!positions.length){$('status').textContent='인쇄할 공정이 없습니다.';return}
+ const prior=$('manufacturingPrint');prior?.remove();
+ const root=document.createElement('div');root.id='manufacturingPrint';
+ const style=document.createElement('style');
+ style.textContent='@media screen{#manufacturingPrint{display:none}}@media print{body> :not(#manufacturingPrint){display:none!important}body{margin:0!important;padding:0!important}#manufacturingPrint svg{display:block;width:100%;height:auto;break-inside:avoid;print-color-adjust:exact}#manufacturingPrint svg+svg{break-before:page}}';
+ root.append(style);
+ const pages=[],requests=[],cache=new Map(),done=new Map();
+ function shot(ids){
+  if(!ids.length)return null;
+  const key=ids.join(',');
+  if(!cache.has(key)){
+   const request={parts:[...ids],subJob:String(requests.length)};
+   cache.set(key,request);requests.push(request);
+  }
+  return cache.get(key);
+ }
+ const last=new Map();
+ for(const i of positions)last.set(stepSub(steps[i]),i);
+ for(const i of positions){
+  const step=steps[i],work=stepSub(step);
+  const ids=done.get(work)??new Set();
+  const units=step.parts.length>1?assemblyUnitsToSplit(step):step.parts.map(id=>({parts:[id],unit:groups.find(g=>g.parts.length===1&&g.parts[0]===id)?.name??parts[id].name}));
+  const input=units.map(u=>({name:u.unit,shot:shot(u.parts)}));
+  const before=shot([...ids]);
+  step.parts.forEach(id=>ids.add(id));done.set(work,ids);
+  for(let j=0;j<Math.max(input.length,1);j+=12){
+   const batch=input.slice(j,j+12),slots=Math.max(1,Math.ceil(batch.length/2));
+   let page=pages.at(-1);
+   if(!page||page.work!==work||page.slots+slots>6||page.items.length===4||j){
+    page={work,items:[],slots:0,before};pages.push(page);
+   }
+   const more=j+12<input.length;
+   page.items.push({step,i,slots,batch,result:more?null:shot([...ids]),more});
+   page.slots+=slots;
+  }
+ }
+ const images=investmentRows(requests);
+ requests.forEach((r,i)=>r.src=images[i].image);
+ for(const [index,page] of pages.entries()){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 1600 1080');root.append(svg);
+  function el(tag,attrs,content){
+   const e=document.createElementNS(svg.namespaceURI,tag);
+   for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+   if(content!==undefined)e.textContent=content;
+   svg.append(e);return e;
+  }
+  const blue='#153bcc',gray='#88959e',ink='#142431';
+  function label(x,y,value,width,size=21,bold=false,anchor='middle',color=ink){
+   const t=el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':bold?700:400,fill:color,'font-family':'Malgun Gothic, sans-serif'},value);
+   const length=[...String(value)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1.05:.66),0)*size;
+   if(length>width){t.setAttribute('textLength',width);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  }
+  function lines(x,y,value,width,size){
+   const str=String(value).trim(),limit=Math.floor(width/size);
+   let a='',b='',weight=0;
+   for(const ch of str){weight+=ch.charCodeAt(0)>255?1.04:.66;if(weight<=limit)a+=ch;else b+=ch}
+   if(b&&a.lastIndexOf(' ')>a.length*.52&&!b.startsWith(' ')){
+    const cut=a.lastIndexOf(' ');b=a.slice(cut+1)+b;a=a.slice(0,cut);
+   }
+   label(x,y-(b?size*.56:0),a,width,size,true);
+   if(b)label(x,y+size*.64,b,width,size,true);
+  }
+  function line(x,y,X,Y,c=gray,w=2.5){el('line',{x1:x,y1:y,x2:X,y2:Y,stroke:c,'stroke-width':w})}
+  function arrow(x,y,X,Y){
+   line(x,y,X,Y);
+   const a=Math.atan2(Y-y,X-x);
+   for(const d of [-.48,.48])line(X,Y,X-14*Math.cos(a+d),Y-14*Math.sin(a+d));
+  }
+  const box=(x,y,width,height,fill='#fff',stroke='#aaa')=>el('rect',{x,y,width,height,fill,stroke,'stroke-width':2});
+  function pic(item,x,y,w,h){if(item?.src)el('image',{href:item.src,x:x-w/2,y:y-h/2,width:w,height:h,preserveAspectRatio:'xMidYMid meet'})}
+  label(26,54,'제 조    공 정 도',530,40,true,'start');
+  label(1572,52,subLabel(page.work)+'     '+(index+1)+' / '+pages.length,750,24,true,'end',blue);
+  line(22,76,1578,76,'#888',4);
+  label(32,119,'▶  '+model.replace(/\.(stp|step)$/i,'')+' 제조 흐름도',1520,26,true,'start');
+  box(22,145,1556,902);
+  const start=page.before?252:49,span=(1550-start)/(page.slots+page.items.length);
+  let x=start,edge=47;
+  if(page.before){pic(page.before,143,540,185,152);label(143,671,'이전 공정 조립품',200,19,true);edge=240}
+  for(const {i,step,batch,slots,result,more} of page.items){
+   const w=(slots+1)*span,cx=x+w*.56,iw=w*.79,join=x+w*.10;
+   if(edge<cx-iw/2-12)arrow(edge,540,cx-iw/2-6,540);
+   const num=String(i+1).padStart(2,'0');
+   label(cx,440,num+'   '+step.type,w*.85,23,true,'middle',blue);
+   if(result)pic(result,cx,540,iw,152);
+   else label(cx,547,more?'다음 장에서 계속':'부품 투입 전',iw,19);
+   lines(cx,681,step.name||step.unit||step.type,w*.88,21);
+   if(i===last.get(page.work)&&result)label(cx,740,page.work?'SUB 조립품':'최종 조립품',w*.8,20,true,'middle',blue);
+   const count=Math.ceil(batch.length/2);
+   batch.forEach((item,k)=>{
+    const upper=k<count,n=upper?count:batch.length-count;
+    const bw=w/n,mid=x+bw*((upper?k:k-count)+.5);
+    const by=upper?171:959,py=upper?329:862,sy=upper?233:959,ey=upper?263:925;
+    box(mid-bw*.45,by,bw*.9,62,'#f4f6f7','#293640');
+    lines(mid,by+38,item.name,bw*.86,19);
+    line(mid,sy,mid,ey,blue);
+    for(const y of [sy,ey])el('circle',{cx:mid,cy:y,r:4.5,fill:blue});
+    pic(item.shot,mid,py,bw*.82,118);
+    const branch=upper?398:790;
+    line(mid,upper?390:801,mid,branch);line(mid,branch,join,branch);
+    if(k===0||k===count)arrow(join,branch,join,upper?535:545);
+   });
+   edge=cx+iw/2+5;x+=w;
+  }
+ }
+ await Promise.all(requests.filter(r=>r.src).map(r=>{const img=new Image();img.src=r.src;return img.decode()}));
+ document.body.append(root);
+ window.addEventListener('afterprint',()=>root.remove(),{once:true});
+ window.print();
+}
+$('print').onclick=async ()=>{
+ $('print').disabled=true;
+ try{await printManufacturingFlow()}
+ catch(e){$('manufacturingPrint')?.remove();$('status').textContent='공정도 인쇄 실패 · '+e.message}
+ finally{$('print').disabled=!steps.length}
+};
+
 new ResizeObserver(()=>view()).observe($('viewport'));
 let drag=null;
 const picker=new THREE.Raycaster(),canvas=renderer.domElement;
